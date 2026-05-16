@@ -11,12 +11,12 @@ import type { Lang } from "@/lib/nlp";
 
 // MediaPipe Hands skeleton connections
 const CONNECTIONS: Array<[number, number]> = [
-  [0,1],[1,2],[2,3],[3,4],
-  [0,5],[5,6],[6,7],[7,8],
-  [5,9],[9,10],[10,11],[11,12],
-  [9,13],[13,14],[14,15],[15,16],
-  [13,17],[17,18],[18,19],[19,20],
-  [0,17],
+  [0, 1], [1, 2], [2, 3], [3, 4],
+  [0, 5], [5, 6], [6, 7], [7, 8],
+  [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16],
+  [13, 17], [17, 18], [18, 19], [19, 20],
+  [0, 17],
 ];
 
 /** Minimum confidence (0–1). Below this → gesture is silently ignored. */
@@ -47,8 +47,8 @@ function speakWord(text: string) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const utt = new SpeechSynthesisUtterance(text);
-  utt.lang  = "en-US";
-  utt.rate  = 0.92;
+  utt.lang = "en-US";
+  utt.rate = 0.92;
   utt.pitch = 1.05;
   window.speechSynthesis.speak(utt);
 }
@@ -60,24 +60,24 @@ interface Props {
 }
 
 export function HandTracker({ active, onWord }: Props) {
-  const videoRef  = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const handsRef  = useRef<any>(null);
+  const handsRef = useRef<any>(null);
   const cameraRef = useRef<any>(null);
-  const rafRef    = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   // Stabilisation state (per hand key: "h0", "h1", "combo", "dynamic")
-  const candidateRef  = useRef<Record<string, { id: string; name: string; conf: number; since: number }>>({});
+  const candidateRef = useRef<Record<string, { id: string; name: string; conf: number; since: number }>>({});
   const lastSpokenRef = useRef<Record<string, string>>({});
-  const goneAtRef     = useRef<Record<string, number>>({});
+  const goneAtRef = useRef<Record<string, number>>({});
 
   // Sliding window buffer for active (dynamic) gesture detection
   const motionHistoryRef = useRef<MotionFrame[]>([]);
-  const lastDynEmitRef   = useRef<string>("");
-  const lastDynTimeRef   = useRef<number>(0);
+  const lastDynEmitRef = useRef<string>("");
+  const lastDynTimeRef = useRef<number>(0);
 
-  const [status, setStatus]           = useState<"idle" | "loading" | "ready" | "error">("idle");
-  const [errMsg, setErrMsg]           = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [errMsg, setErrMsg] = useState("");
   const [currentLabel, setCurrentLabel] = useState<{
     name: string; emoji: string; conf: number; word: string;
     type?: "static" | "dynamic";
@@ -90,10 +90,10 @@ export function HandTracker({ active, onWord }: Props) {
     const loadScript = (src: string) =>
       new Promise<void>((resolve, reject) => {
         if (document.querySelector(`script[src="${src}"]`)) return resolve();
-        const s   = document.createElement("script");
-        s.src     = src;
+        const s = document.createElement("script");
+        s.src = src;
         s.crossOrigin = "anonymous";
-        s.onload  = () => resolve();
+        s.onload = () => resolve();
         s.onerror = () => reject(new Error(`Failed to load ${src}`));
         document.head.appendChild(s);
       });
@@ -105,15 +105,15 @@ export function HandTracker({ active, onWord }: Props) {
         await loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js");
         if (cancelled) return;
 
-        const w     = window as any;
+        const w = window as any;
         const hands = new w.Hands({
           locateFile: (f: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`,
         });
         hands.setOptions({
-          maxNumHands:            2,
-          modelComplexity:        1,
+          maxNumHands: 2,
+          modelComplexity: 1,
           minDetectionConfidence: 0.65,
-          minTrackingConfidence:  0.55,
+          minTrackingConfidence: 0.55,
         });
         hands.onResults(onResults);
         handsRef.current = hands;
@@ -140,10 +140,10 @@ export function HandTracker({ active, onWord }: Props) {
     // ── Main results handler ──────────────────────────────────────────────────
     function onResults(results: any) {
       const canvas = canvasRef.current;
-      const video  = videoRef.current;
+      const video = videoRef.current;
       if (!canvas || !video) return;
 
-      canvas.width  = video.videoWidth  || 720;
+      canvas.width = video.videoWidth || 720;
       canvas.height = video.videoHeight || 540;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
@@ -157,7 +157,7 @@ export function HandTracker({ active, onWord }: Props) {
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
       const landmarksList: Landmark[][] = results.multiHandLandmarks ?? [];
-      const handednessList              = results.multiHandedness    ?? [];
+      const handednessList = results.multiHandedness ?? [];
 
       const perHand: Array<{ id: string; name: string; emoji: string; conf: number } | null> = [];
 
@@ -167,17 +167,17 @@ export function HandTracker({ active, onWord }: Props) {
 
         // Draw skeleton
         ctx.strokeStyle = i === 0 ? "rgba(125,230,255,0.9)" : "rgba(255,170,230,0.9)";
-        ctx.lineWidth   = 3;
+        ctx.lineWidth = 3;
         ctx.shadowColor = ctx.strokeStyle as string;
-        ctx.shadowBlur  = 8;
+        ctx.shadowBlur = 8;
         for (const [a, b] of CONNECTIONS) {
           ctx.beginPath();
           ctx.moveTo(lm[a].x * canvas.width, lm[a].y * canvas.height);
           ctx.lineTo(lm[b].x * canvas.width, lm[b].y * canvas.height);
           ctx.stroke();
         }
-        ctx.shadowBlur  = 12;
-        ctx.fillStyle   = i === 0 ? "rgba(190,140,255,0.95)" : "rgba(255,220,140,0.95)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = i === 0 ? "rgba(190,140,255,0.95)" : "rgba(255,220,140,0.95)";
         for (const p of lm) {
           ctx.beginPath();
           ctx.arc(p.x * canvas.width, p.y * canvas.height, 5, 0, Math.PI * 2);
@@ -189,10 +189,10 @@ export function HandTracker({ active, onWord }: Props) {
         // Confidence gate
         if (result && result.confidence >= CONFIDENCE_THRESHOLD) {
           perHand.push({
-            id:    result.gesture.id,
-            name:  result.gesture.name,
+            id: result.gesture.id,
+            name: result.gesture.name,
             emoji: result.gesture.emoji,
-            conf:  result.confidence,
+            conf: result.confidence,
           });
         } else {
           perHand.push(null);
@@ -283,7 +283,7 @@ export function HandTracker({ active, onWord }: Props) {
       } else if (perHand.length === 2 && perHand[0] && perHand[1]) {
         const combo = classifyTwoHand(perHand[0], perHand[1]);
         if (combo) {
-          const conf    = Math.min(perHand[0].conf, perHand[1].conf);
+          const conf = Math.min(perHand[0].conf, perHand[1].conf);
           const active2 = stableEmit("combo", { id: combo.id, name: combo.name, emoji: combo.emoji, conf });
           stableEmit("h0", null);
           stableEmit("h1", null);
@@ -318,8 +318,8 @@ export function HandTracker({ active, onWord }: Props) {
     return () => {
       cancelled = true;
       window.speechSynthesis?.cancel();
-      try { cameraRef.current?.stop?.(); } catch {}
-      try { handsRef.current?.close?.(); } catch {}
+      try { cameraRef.current?.stop?.(); } catch { }
+      try { handsRef.current?.close?.(); } catch { }
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       const stream = videoRef.current?.srcObject as MediaStream | null;
       stream?.getTracks().forEach(t => t.stop());
@@ -370,11 +370,10 @@ export function HandTracker({ active, onWord }: Props) {
 
       {/* Mode badge — shows static vs dynamic */}
       {active && status === "ready" && currentLabel && (
-        <div className={`absolute top-3 right-3 rounded-full px-3 py-1.5 text-xs font-medium ${
-          currentLabel.type === "dynamic"
-            ? "bg-orange-500/20 border border-orange-500/40 text-orange-300"
-            : "glass"
-        }`}>
+        <div className={`absolute top-3 right-3 rounded-full px-3 py-1.5 text-xs font-medium ${currentLabel.type === "dynamic"
+          ? "bg-orange-500/20 border border-orange-500/40 text-orange-300"
+          : "glass"
+          }`}>
           {currentLabel.type === "dynamic" ? "⚡ Motion" : "🤚 Static"}
         </div>
       )}
